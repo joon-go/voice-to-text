@@ -22,6 +22,12 @@ function slaForTier(tierValues) {
   return SLA_DEFAULT_MINUTES * 60000;
 }
 
+const SAFE_ID = /^[a-zA-Z0-9_-]+$/;
+export function validateId(id) {
+  if (!id || typeof id !== "string" || !SAFE_ID.test(id)) throw new Error("Invalid ID format");
+  return id;
+}
+
 function headers() {
   return { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" };
 }
@@ -146,6 +152,7 @@ export async function listEliteAwaitingFirstResponse() {
 }
 
 export async function getIssueThread(issueId) {
+  validateId(issueId);
   const issue = await pylon(`/issues/${issueId}`);
   const { data: messages = [] } = await pylon(`/issues/${issueId}/messages`);
   return { issue, messages };
@@ -154,6 +161,7 @@ export async function getIssueThread(issueId) {
 // Post the engineer's ORIGINAL first response, authored by them (user_id),
 // so the SLA record credits the live person rather than the API token's identity.
 export async function postFirstResponse({ issueId, body, userId }) {
+  validateId(issueId);
   const [{ data: messages = [] }, issueRes] = await Promise.all([
     pylon(`/issues/${issueId}/messages`),
     pylon(`/issues/${issueId}`),

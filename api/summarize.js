@@ -1,4 +1,4 @@
-import { getIssueThread } from "./_pylon.js";
+import { getIssueThread, validateId } from "./_pylon.js";
 import { requireAuth } from "./_auth.js";
 
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-4-8";
@@ -8,6 +8,7 @@ export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;
   const { issueId } = req.body || {};
   if (!issueId) return res.status(400).json({ error: "issueId required" });
+  try { validateId(issueId); } catch { return res.status(400).json({ error: "Invalid issueId format" }); }
 
   try {
     const { issue, messages } = await getIssueThread(issueId);

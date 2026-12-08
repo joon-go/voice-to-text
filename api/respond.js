@@ -1,4 +1,4 @@
-import { postFirstResponse, listUsers } from "./_pylon.js";
+import { postFirstResponse, listUsers, validateId } from "./_pylon.js";
 import { requireAuth } from "./_auth.js";
 
 function looksOriginal(text) {
@@ -14,6 +14,7 @@ export default async function handler(req, res) {
   const { issueId, body, userId, incidentId } = req.body || {};
 
   if (!issueId) return res.status(400).json({ error: "issueId required" });
+  try { validateId(issueId); } catch { return res.status(400).json({ error: "Invalid issueId format" }); }
   if (userId && userId !== session.uid) return res.status(403).json({ error: "userId does not match session" });
   if (!looksOriginal(body)) return res.status(422).json({ error: "First response must be original text you wrote." });
 

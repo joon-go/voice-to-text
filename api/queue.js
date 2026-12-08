@@ -1,14 +1,11 @@
-import { listEliteAwaitingFirstResponse, debugQueue, getIssueThread } from "./_pylon.js";
+import { listEliteAwaitingFirstResponse, debugQueue, getIssueThread, validateId } from "./_pylon.js";
 import { requireAuth } from "./_auth.js";
 
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;
   try {
-    if (req.query.debug === "1") {
-      const info = await debugQueue();
-      return res.status(200).json(info);
-    }
     if (req.query.thread) {
+      try { validateId(req.query.thread); } catch { return res.status(400).json({ error: "Invalid thread ID format" }); }
       const { issue, messages } = await getIssueThread(req.query.thread);
       const detail = issue.data || issue;
       return res.status(200).json({

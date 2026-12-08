@@ -1,4 +1,4 @@
-import { listUsers } from "./_pylon.js";
+import { listUsers, validateId } from "./_pylon.js";
 import { requireAuth } from "./_auth.js";
 
 const PD_API_KEY = process.env.PAGERDUTY_API_KEY;
@@ -36,6 +36,7 @@ export default async function handler(req, res) {
 
   const { issueId } = req.body || {};
   if (!issueId) return res.status(400).json({ error: "issueId required" });
+  try { validateId(issueId); } catch { return res.status(400).json({ error: "Invalid issueId format" }); }
   if (!PD_API_KEY || !PD_SERVICE_ID || !PD_PRIORITY_P0 || !PD_ENG_POLICY) return res.status(500).json({ error: "PagerDuty configuration incomplete" });
 
   try {
