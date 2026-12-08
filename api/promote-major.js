@@ -1,4 +1,5 @@
 import { listUsers } from "./_pylon.js";
+import { requireAuth } from "./_auth.js";
 
 const PD_API_KEY = process.env.PAGERDUTY_API_KEY;
 const PD_SERVICE_ID = process.env.PD_SERVICE_ID;
@@ -30,6 +31,7 @@ async function findIncidentByDedup(dedupKey) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  if (!requireAuth(req, res)) return;
 
   const { issueId, userId, userEmail } = req.body || {};
   if (!issueId || !userId) return res.status(400).json({ error: "issueId and userId required" });

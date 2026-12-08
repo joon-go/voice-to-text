@@ -170,7 +170,7 @@ function SignIn({ onAuth }) {
   const timeoutRef = useRef(null);
 
   useEffect(() => {
-    if (MOCK) { api.googleAuth(null).then(onAuth); return; }
+    if (MOCK) { api.googleAuth(null).then((r) => onAuth({ ...r.user, _token: r.token })); return; }
 
     if (!GOOGLE_CLIENT_ID) {
       setErr("VITE_GOOGLE_CLIENT_ID not configured");
@@ -205,7 +205,7 @@ function SignIn({ onAuth }) {
         setBusy(true); setErr("");
         try {
           const result = await api.googleAuth(response.credential);
-          onAuth(result.user);
+          onAuth({ ...result.user, _token: result.token });
         } catch (e) { setErr(String(e.message)); setBusy(false); }
       },
     });

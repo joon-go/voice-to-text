@@ -1,7 +1,6 @@
 import { postFirstResponse, listUsers } from "./_pylon.js";
+import { requireAuth } from "./_auth.js";
 
-// Guard against an empty/templated post slipping through — the first response
-// must be original content the engineer wrote (requirement: from the live person).
 function looksOriginal(text) {
   const words = (text || "").trim().split(/\s+/).filter(Boolean);
   return words.length >= 3;
@@ -10,6 +9,7 @@ function looksOriginal(text) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  if (!requireAuth(req, res)) return;
   const { issueId, body, userId, incidentId } = req.body || {};
 
   if (!issueId || !userId) return res.status(400).json({ error: "issueId and userId required" });

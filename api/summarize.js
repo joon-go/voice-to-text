@@ -1,9 +1,11 @@
 import { getIssueThread } from "./_pylon.js";
+import { requireAuth } from "./_auth.js";
 
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-4-8";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  if (!requireAuth(req, res)) return;
   const { issueId } = req.body || {};
   if (!issueId) return res.status(400).json({ error: "issueId required" });
 

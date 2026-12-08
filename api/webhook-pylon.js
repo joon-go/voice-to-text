@@ -1,8 +1,11 @@
+import { requireWebhookSecret } from "./_auth.js";
+
 const APP_URL = process.env.APP_URL || "https://voice-to-text-sandy.vercel.app";
 const PD_ROUTING_KEY = process.env.PAGERDUTY_ROUTING_KEY;
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  if (!requireWebhookSecret(req, res)) return;
 
   const event = req.body;
 

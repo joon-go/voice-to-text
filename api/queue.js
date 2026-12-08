@@ -1,6 +1,8 @@
 import { listEliteAwaitingFirstResponse, debugQueue, getIssueThread } from "./_pylon.js";
+import { requireAuth } from "./_auth.js";
 
 export default async function handler(req, res) {
+  if (!requireAuth(req, res)) return;
   try {
     if (req.query.debug === "1") {
       const info = await debugQueue();
