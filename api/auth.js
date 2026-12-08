@@ -41,7 +41,7 @@ export default async function handler(req, res) {
 
   const pylonUser = users.find((u) => u.email && u.email.toLowerCase() === email.toLowerCase());
   if (!pylonUser) {
-    return res.status(403).json({ error: `${email} is not on the support team` });
+    return res.status(403).json({ error: "Login not permitted" });
   }
 
   let token;

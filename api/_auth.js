@@ -48,7 +48,10 @@ export function requireAuth(req, res) {
 }
 
 export function requireWebhookSecret(req, res) {
-  if (!PYLON_WEBHOOK_SECRET) return true;
+  if (!PYLON_WEBHOOK_SECRET) {
+    res.status(500).json({ error: "PYLON_WEBHOOK_SECRET not configured" });
+    return false;
+  }
   const provided = req.headers["x-webhook-secret"] || req.query?.secret || "";
   if (provided !== PYLON_WEBHOOK_SECRET) {
     res.status(401).json({ error: "Invalid webhook secret" });
