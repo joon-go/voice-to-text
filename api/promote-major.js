@@ -1,4 +1,5 @@
 import { listUsers } from "./_pylon.js";
+import { requireAuth } from "./_auth.js";
 
 const PD_API_KEY = process.env.PAGERDUTY_API_KEY;
 const PD_SERVICE_ID = process.env.PD_SERVICE_ID;
@@ -30,20 +31,22 @@ async function findIncidentByDedup(dedupKey) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  const session = requireAuth(req, res);
+  if (!session) return;
 
-  const { issueId, userId, userEmail } = req.body || {};
-  if (!issueId || !userId) return res.status(400).json({ error: "issueId and userId required" });
+  const { issueId } = req.body || {};
+  if (!issueId) return res.status(400).json({ error: "issueId required" });
   if (!PD_API_KEY || !PD_SERVICE_ID || !PD_PRIORITY_P0 || !PD_ENG_POLICY) return res.status(500).json({ error: "PagerDuty configuration incomplete" });
 
   try {
     const users = await listUsers();
-    if (!users.some((u) => u.id === userId)) return res.status(403).json({ error: "Invalid user identity" });
+    if (!users.some((u) => u.id === session.uid)) return res.status(403).json({ error: "Invalid user identity" });
   } catch {
     return res.status(502).json({ error: "Couldn't validate user identity" });
   }
 
   const dedupKey = `pylon-${issueId}`;
-  const fromEmail = userEmail || "support@coderabbit.ai";
+  const fromEmail = session.email || "support@coderabbit.ai";
 
   try {
     const incident = await findIncidentByDedup(dedupKey);

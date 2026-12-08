@@ -1,7 +1,6 @@
 import { postFirstResponse, listUsers } from "./_pylon.js";
+import { requireAuth } from "./_auth.js";
 
-// Guard against an empty/templated post slipping through — the first response
-// must be original content the engineer wrote (requirement: from the live person).
 function looksOriginal(text) {
   const words = (text || "").trim().split(/\s+/).filter(Boolean);
   return words.length >= 3;
@@ -10,16 +9,18 @@ function looksOriginal(text) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  const session = requireAuth(req, res);
+  if (!session) return;
   const { issueId, body, userId, incidentId } = req.body || {};
 
-  if (!issueId || !userId) return res.status(400).json({ error: "issueId and userId required" });
+  if (!issueId) return res.status(400).json({ error: "issueId required" });
+  if (userId && userId !== session.uid) return res.status(403).json({ error: "userId does not match session" });
   if (!looksOriginal(body)) return res.status(422).json({ error: "First response must be original text you wrote." });
 
-  // Validate that userId corresponds to a real Pylon user before posting
+  const actingUserId = session.uid;
   try {
     const users = await listUsers();
-    const validUser = users.some((u) => u.id === userId);
-    if (!validUser) {
+    if (!users.some((u) => u.id === actingUserId)) {
       return res.status(403).json({ error: "Invalid user identity" });
     }
   } catch (err) {
@@ -27,7 +28,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const message = await postFirstResponse({ issueId, body, userId });
+    const message = await postFirstResponse({ issueId, body, userId: actingUserId });
     res.status(200).json({ ok: true, messageId: message.id });
   } catch (err) {
     res.status(502).json({ error: `Couldn't post the response to Pylon: ${err.message || err}` });

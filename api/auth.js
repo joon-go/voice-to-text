@@ -1,4 +1,5 @@
 import { listUsers } from "./_pylon.js";
+import { issueToken } from "./_auth.js";
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 
@@ -43,10 +44,18 @@ export default async function handler(req, res) {
     return res.status(403).json({ error: `${email} is not on the support team` });
   }
 
+  let token;
+  try {
+    token = issueToken(pylonUser);
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+
   res.status(200).json({
     user: pylonUser,
     email,
     name: payload.name || pylonUser.name,
     picture: payload.picture || null,
+    token,
   });
 }

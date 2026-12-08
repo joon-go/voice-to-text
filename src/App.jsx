@@ -3,7 +3,7 @@ import {
   Clock, Volume2, Square, Mic, Send, ChevronLeft,
   Building2, AlertTriangle, CheckCircle2, Radio
 } from "lucide-react";
-import { api } from "./api.js";
+import { api, setToken } from "./api.js";
 
 const CRIT = 180, WARN = 480;
 const pad = (n) => String(n).padStart(2, "0");
@@ -27,6 +27,7 @@ export default function App() {
   const [promotingIds, setPromotingIds] = useState(new Set());
 
   const handleAuth = useCallback(async (user) => {
+    if (user._token) setToken(user._token);
     const persisted = { ...user, _loginAt: Date.now() };
     try { localStorage.setItem("fr_user", JSON.stringify(persisted)); } catch {}
     setMe(persisted);
@@ -62,6 +63,7 @@ export default function App() {
       try {
         const stored = JSON.parse(localStorage.getItem("fr_user"));
         if (!stored) { setValidating(false); return; }
+        if (stored._token) setToken(stored._token);
         const age = Date.now() - (stored._loginAt || 0);
         if (age > SESSION_MAX_MS) {
           try { localStorage.removeItem("fr_user"); } catch {}
@@ -170,7 +172,7 @@ function SignIn({ onAuth }) {
   const timeoutRef = useRef(null);
 
   useEffect(() => {
-    if (MOCK) { api.googleAuth(null).then(onAuth); return; }
+    if (MOCK) { api.googleAuth(null).then((r) => onAuth({ ...r.user, _token: r.token })); return; }
 
     if (!GOOGLE_CLIENT_ID) {
       setErr("VITE_GOOGLE_CLIENT_ID not configured");
@@ -205,7 +207,7 @@ function SignIn({ onAuth }) {
         setBusy(true); setErr("");
         try {
           const result = await api.googleAuth(response.credential);
-          onAuth(result.user);
+          onAuth({ ...result.user, _token: result.token });
         } catch (e) { setErr(String(e.message)); setBusy(false); }
       },
     });
