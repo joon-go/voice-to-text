@@ -15,7 +15,12 @@ const MOCK_TICKETS = [
     summary: "Reviews silently skip on PRs touching 500+ files while smaller PRs in the same repo work, starting after they enabled path filters. Check whether the path filters exclude the changed directories." },
 ];
 
+let memToken = "";
+
+export function setToken(token) { memToken = token || ""; }
+
 function getToken() {
+  if (memToken) return memToken;
   try {
     const stored = JSON.parse(localStorage.getItem("fr_user"));
     return stored?._token || "";
@@ -29,15 +34,24 @@ function authHeaders() {
   return h;
 }
 
+function handle401(tokenAtRequest) {
+  if (getToken() !== tokenAtRequest) return;
+  memToken = "";
+  try { localStorage.removeItem("fr_user"); } catch {}
+  window.location.reload();
+}
+
 async function get(path) {
+  const tok = getToken();
   const r = await fetch(path, { headers: authHeaders() });
-  if (r.status === 401) { try { localStorage.removeItem("fr_user"); } catch {} window.location.reload(); }
+  if (r.status === 401) { handle401(tok); return; }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
   return r.json();
 }
 async function post(path, body) {
+  const tok = getToken();
   const r = await fetch(path, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
-  if (r.status === 401) { try { localStorage.removeItem("fr_user"); } catch {} window.location.reload(); }
+  if (r.status === 401) { handle401(tok); return; }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
   return r.json();
 }

@@ -15,7 +15,9 @@ function verify(token) {
   const [b64, sig] = (token || "").split(".");
   if (!b64 || !sig) return null;
   const expected = createHmac("sha256", SESSION_SECRET).update(b64).digest("base64url");
-  if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) return null;
   try {
     const payload = JSON.parse(Buffer.from(b64, "base64url").toString());
     if (Date.now() - payload.iat > TOKEN_MAX_AGE_MS) return null;
